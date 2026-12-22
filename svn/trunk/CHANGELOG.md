@@ -1,5 +1,35 @@
 # Changelog
 
+## 1.7.0 - 2026-12-22
+### 🚀 WordPress 7.2 Compatibility, 404 Intelligence, Chain Audit, Tester & WP-CLI
+
+This major feature release updates compatibility for WordPress 7.2 and brings enterprise redirect management, diagnostics, and automation tools directly into Romeo Redirect Manager.
+
+#### ✨ New Features
+- **HTTP `410 Gone` Support**: Serve native `410 Gone` responses for permanently removed content, complete with Dashboard Widget stats and quick-add support.
+- **404 Error Intelligence & Logs**: Dedicated `wp_romeo_404_logs` table with hit aggregation, built-in bot-probe/scanner filtering, custom ignore patterns, and daily WP-Cron auto-pruning.
+- **Redirect Chain & Loop Audit**: Automatically detect multi-hop redirect chains (`A → B → C`) and infinite circular loops, with one-click single or bulk flattening.
+- **Redirect Tester & Debugger**: Interactive modal simulating URL normalization, physical content conflict checks, rule matching, 404 fallback routing, and full chain tracing.
+- **CSV Export & Live Import Preview**: Export rules to CSV or JSON, and preview diffs (`new` / `update` / `identical`) before committing imports.
+- **WP-CLI Commands**: Full CLI suite under `wp romeo` (`list`, `add`, `delete`, `test`, `chains`, `export`, `import`, `log-404`).
+
+#### 🎨 UI & Design Polish
+- **Open Hairline Metric Strips**: Replaced boxed KPI card grids on **404 Settings**, **Chain & Loop Audit**, and **404 Logs** with clean, hairline-divided horizontal summary strips (`.rr-stat-strip`).
+- **Cleaner Typography & Labels**: Converted all-caps tracked micro-labels and headings to sentence/title case, removed emoji prefixes and decorative trailing arrows (`→`) from status text and buttons, and dropped the `Auto-Optimized` pill badge.
+- **Restrained Visual Polish**: Replaced thick left accent borders on summary chips with uniform hairline borders and dots, removed infinite bouncing/pulsing hover animations on header icons, and standardized `410 Gone` on slate `#64748b` across all views.
+
+#### 🔒 Security & Bug Fixes
+- **Authorization Hardening**: Added missing `manage_options` capability check and `wp_unslash()` to `ajax_toggle_override()`.
+- **XSS Hardening**: Added `escHtml()` escaping in Dashboard Widget inline JS when rendering post search results and newly added redirects.
+- **410 Double Hit-Count Fix**: Removed duplicate hit-counter increment and redundant `update_option()` write on `410 Gone` rules.
+- **Action Link Fix**: Corrected broken Plugins-page Sitemap Scanner link (`romeo-redirect-manager-sitemap`).
+- **404 Pruning Timezone Alignment**: Updated `Romerema_404_Logger::prune_logs()` to compare against WordPress `current_time( 'mysql' )` instead of DB server `NOW()`.
+- **Multisite Safety**: Guarded `is_plugin_active_for_network()` with `wp-admin/includes/plugin.php` inclusion in `romerema_on_new_blog()`.
+- **Sitemap Scanner Modernization**: Replaced `parse_url()`/`extract()` in `resolve_relative_url()` with `wp_parse_url()` and empty-string guarding.
+- **Uninstall Cleanup**: Added `romeo_404_db_version` to `uninstall.php` cleanup list.
+- **WP-CLI Output Fix**: Replaced literal `&rarr;` HTML entity with `->` in `wp romeo add`.
+- **WordPress 7.2 Readiness**: Bumped version constants, `Tested up to`, badges, and fallback User-Agent/asset versions to `1.7.0` / WordPress `7.2`.
+
 ## 1.6.3 - 2026-08-29
 ### 🚀 WordPress 7.1 Compatibility & Engine Optimization
 

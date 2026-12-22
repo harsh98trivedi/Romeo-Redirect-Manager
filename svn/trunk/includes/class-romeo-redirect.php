@@ -62,6 +62,23 @@ class Romerema_Redirect {
                 $redirects[$key] = $r; // Ensure array is updated
                 update_option( $this->option_key, $redirects ); // Save hits
 
+                // 410 Gone Handling
+                if ( 410 === intval( $r['code'] ) ) {
+                    status_header( 410 );
+                    nocache_headers();
+                    $template = get_query_template( '404' );
+                    if ( $template && file_exists( $template ) ) {
+                        include $template;
+                    } else {
+                        wp_die(
+                            '<h1>' . esc_html__( '410 Gone', 'romeo-redirect-manager' ) . '</h1><p>' . esc_html__( 'The requested resource has been permanently removed.', 'romeo-redirect-manager' ) . '</p>',
+                            esc_html__( 'Resource Removed', 'romeo-redirect-manager' ),
+                            array( 'response' => 410 )
+                        );
+                    }
+                    exit;
+                }
+
                 // Resolve Target
                 $target_url = '';
                 if ( 'post' === $r['type'] ) {
@@ -82,30 +99,37 @@ class Romerema_Redirect {
     }
 
     public function handle_404() {
-        // Respect the on/off toggle (defaults to enabled for backwards compatibility)
+        if ( ! is_404() ) {
+            return;
+        }
+
+        // 1. Log 404 hit via aggregated logger (with bot probe filtering)
+        if ( class_exists( 'Romerema_404_Logger' ) ) {
+            Romerema_404_Logger::log_404();
+        }
+
+        // 2. Respect the on/off toggle for 404 auto-fallback redirection
         if ( ! get_option( 'romeo_redirect_404_enabled', '1' ) ) {
             return;
         }
-        if ( is_404() ) {
 
-            $type = get_option( 'romeo_redirect_404_type', 'url' );
-            $final_url = '';
+        $type = get_option( 'romeo_redirect_404_type', 'url' );
+        $final_url = '';
 
-            if ( 'post' === $type ) {
-                $post_id = get_option( 'romeo_redirect_404_post_id', 0 );
-                if ( $post_id ) {
-                    $final_url = get_permalink( $post_id );
-                }
-            } elseif ( 'home' === $type ) {
-                $final_url = home_url('/');
-            } else {
-                $final_url = get_option( 'romeo_redirect_404_target', '' );
+        if ( 'post' === $type ) {
+            $post_id = get_option( 'romeo_redirect_404_post_id', 0 );
+            if ( $post_id ) {
+                $final_url = get_permalink( $post_id );
             }
+        } elseif ( 'home' === $type ) {
+            $final_url = home_url('/');
+        } else {
+            $final_url = get_option( 'romeo_redirect_404_target', '' );
+        }
 
-            if ( ! empty( $final_url ) ) {
-                wp_redirect( $final_url );
-                exit;
-            }
+        if ( ! empty( $final_url ) ) {
+            wp_redirect( $final_url );
+            exit;
         }
     }
 

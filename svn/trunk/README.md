@@ -2,11 +2,11 @@
 
 ![Romeo Redirect Manager Banner](assets/images/meta.jpg)
 
-[![WordPress](https://img.shields.io/badge/WordPress-5.6--7.1-blue.svg)](https://wordpress.org/)
+[![WordPress](https://img.shields.io/badge/WordPress-5.6--7.2-blue.svg)](https://wordpress.org/)
 [![PHP](https://img.shields.io/badge/PHP-7.4+-purple.svg)](https://php.net/)
 [![License](https://img.shields.io/badge/License-GPL--2.0+-green.svg)](https://www.gnu.org/licenses/gpl-2.0.html)
-[![Version](https://img.shields.io/badge/Version-1.6.3-orange.svg)](https://github.com/harsh98trivedi/Romeo-Redirect-Manager)
-[![WordPress 7.1 Ready](https://img.shields.io/badge/WP%207.1-Tested%20%26%20Ready-success.svg)](https://wordpress.org/)
+[![Version](https://img.shields.io/badge/Version-1.7.0-orange.svg)](https://github.com/harsh98trivedi/Romeo-Redirect-Manager)
+[![WordPress 7.2 Ready](https://img.shields.io/badge/WP%207.2-Tested%20%26%20Ready-success.svg)](https://wordpress.org/)
 [![Rate this plugin](https://img.shields.io/badge/Rate_this_plugin-★★★★★-yellow.svg)](https://wordpress.org/support/plugin/romeo-redirect-manager/reviews/#new-post)
 
 **Romeo Redirect Manager** is a modern, lightweight WordPress plugin designed to make redirect management and SEO sitemap auditing effortless and beautiful. Say goodbye to clunky tables and outdated interfaces — welcome to a sleek, card-based dashboard that supports the latest SEO standards, including **XML Sitemap Auditing** and **308 Permanent Redirects**.
@@ -20,7 +20,12 @@
 | 🗺️ **Sitemap Scanner** | Automatically scans XML sitemaps to detect **404s**, **301/302 redirects**, **chains**, **external leaks**, and **duplicate targets** |
 | ⚠️ **Proactive Alerts** | Displays dashboard warnings with instant "View Issues" workflow |
 | 🎨 **Modern UI/UX** | Beautiful card-based interface that feels like a modern SaaS app |
-| 🔗 **Full Standard Support** | Supports **301**, **302**, **307**, and **308** status codes |
+| 🔗 **Full Standard Support** | Supports **301**, **302**, **307**, **308**, and **410 Gone** status codes |
+| 🧾 **404 Error Logging** | Aggregated 404 tracking table with bot-probe filtering, custom ignore patterns, and daily auto-pruning |
+| 🧭 **Chain & Loop Audit** | Detects multi-hop redirect chains and infinite loops with one-click flattening |
+| 🧪 **Redirect Tester** | Step-by-step evaluation trace modal with conflict and chain diagnostics |
+| 📥 **CSV / JSON Import Preview** | Live diff preview before merging or overwriting rules |
+| 💻 **WP-CLI Integration** | Automate with `wp romeo list\|add\|delete\|test\|chains\|export\|import\|log-404` |
 | 🔍 **Instant Search** | Real-time, optimistic search filtering to find redirects instantly |
 | 📝 **Internal Linking** | Intelligent autocomplete for Posts and Pages |
 | 🖱️ **Override Mode** | Force the redirect to take precedence over the existing page |
@@ -68,9 +73,9 @@ Don't let visitors hit a dead end. Configure exactly what happens when a 404 err
 
 ### 📥 Download
 
-[![Download](https://img.shields.io/badge/Download-v1.6.3-brightgreen.svg)](https://github.com/harsh98trivedi/Romeo-Redirect-Manager/releases/download/1.6.3/romeo-redirect-manager.zip)
+[![Download](https://img.shields.io/badge/Download-v1.7.0-brightgreen.svg)](https://github.com/harsh98trivedi/Romeo-Redirect-Manager/releases/download/1.7.0/romeo-redirect-manager.zip)
 
-👉 [**Click here to Download v1.6.3**](https://github.com/harsh98trivedi/Romeo-Redirect-Manager/releases/download/1.6.3/romeo-redirect-manager.zip)
+👉 [**Click here to Download v1.7.0**](https://github.com/harsh98trivedi/Romeo-Redirect-Manager/releases/download/1.7.0/romeo-redirect-manager.zip)
 
 ### From WordPress Admin
 1. Download the latest release `.zip` file from the link above
@@ -134,9 +139,9 @@ Don't let visitors hit a dead end. Configure exactly what happens when a 404 err
 
 ## 📋 Requirements
 
-- **WordPress**: 5.6 to 7.1 (Fully Tested & Supported)
+- **WordPress**: 5.6 to 7.2 (Fully Tested & Supported)
 - **PHP**: 7.4 to 8.x
-- **Tested up to**: WordPress 7.1
+- **Tested up to**: WordPress 7.2
 
 ---
 

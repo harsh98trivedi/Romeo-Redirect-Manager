@@ -17,6 +17,8 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
  * Delete all options and data associated with Romeo Redirect Manager.
  */
 function romerema_uninstall_cleanup() {
+	global $wpdb;
+
 	$options_to_delete = array(
 		'romeo_redirect_manager_rules',
 		'romeo_redirect_404_enabled',
@@ -25,6 +27,11 @@ function romerema_uninstall_cleanup() {
 		'romeo_redirect_404_post_id',
 		'romeo_sitemap_scan_results',
 		'romeo_sitemap_notice_dismissed',
+		'romeo_404_logging_enabled',
+		'romeo_404_ignore_probes',
+		'romeo_404_custom_ignore_patterns',
+		'romeo_404_prune_days',
+		'romeo_404_db_version',
 	);
 
 	foreach ( $options_to_delete as $option_name ) {
@@ -32,6 +39,14 @@ function romerema_uninstall_cleanup() {
 		// Clean site-wide network option if set on multisite
 		delete_site_option( $option_name );
 	}
+
+	// Drop 404 log table
+	$table_name = $wpdb->prefix . 'romeo_404_logs';
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	$wpdb->query( "DROP TABLE IF EXISTS {$table_name}" );
+
+	// Clear scheduled cron
+	wp_clear_scheduled_hook( 'romerema_daily_cleanup' );
 }
 
 if ( is_multisite() ) {

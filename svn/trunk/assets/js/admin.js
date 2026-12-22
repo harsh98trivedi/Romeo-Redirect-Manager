@@ -1,4 +1,5 @@
-document.addEventListener('DOMContentLoaded', () => {
+(function initRomeoAdmin() {
+    function start() {
     
     // Format large numbers for UI (e.g. 1.5k, 2M+)
     function formatBigNumber(n) {
@@ -27,7 +28,8 @@ document.addEventListener('DOMContentLoaded', () => {
             trigger.className = 'rr-select-trigger';
             const initialText = select.options[select.selectedIndex]?.text || 'Select...';
             const initialVal = select.value;
-            trigger.innerHTML = `<span class="rr-selected-text">${initialText}</span><span class="dashicons dashicons-arrow-down-alt2"></span>`;
+            trigger.innerHTML = `<span class="rr-selected-text" title="${initialText.replace(/"/g, '&quot;')}">${initialText}</span><span class="dashicons dashicons-arrow-down-alt2"></span>`;
+            trigger.title = initialText;
             if (['301','302','307','308'].includes(initialVal)) {
                 trigger.setAttribute('data-code', initialVal);
             }
@@ -44,7 +46,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 optDiv.addEventListener('click', (e) => {
                     e.stopPropagation();
                     select.value = option.value;
-                    trigger.querySelector('.rr-selected-text').textContent = option.text;
+                    const selectedTextEl = trigger.querySelector('.rr-selected-text');
+                    if (selectedTextEl) {
+                        selectedTextEl.textContent = option.text;
+                        selectedTextEl.title = option.text;
+                    }
+                    trigger.title = option.text;
                     
                     if (['301','302','307','308'].includes(option.value)) {
                         trigger.setAttribute('data-code', option.value);
@@ -237,14 +244,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const cardSearch = document.getElementById('rr-card-search');
     const cardGrid = document.getElementById('rr-card-grid');
 
-    if(cardSearch) {
+    if(cardSearch && cardGrid) {
         let noResultsMsg = document.getElementById('rr-no-results-msg');
         if (!noResultsMsg) {
             noResultsMsg = document.createElement('div');
             noResultsMsg.id = 'rr-no-results-msg';
             noResultsMsg.className = 'rr-no-results hidden';
             noResultsMsg.innerHTML = '<div class="rr-empty-state"><span class="dashicons dashicons-search" style="font-size: 48px; width: 48px; height: 48px; color: #cbd5e1; margin-bottom: 16px;"></span><h3>No redirects found</h3><p>Try adjusting your search terms.</p></div>';
-            cardGrid.parentNode.insertBefore(noResultsMsg, cardGrid.nextSibling);
+            if (cardGrid.parentNode) {
+                cardGrid.parentNode.insertBefore(noResultsMsg, cardGrid.nextSibling);
+            }
         }
 
         cardSearch.addEventListener('input', (e) => {
@@ -1063,9 +1072,18 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
 
-            const originalText = btn.textContent;
-            btn.textContent = 'Saving...';
-            btn.disabled = true;
+            const headerBtn = document.getElementById('rr-btn-header-save-404');
+            const originalText = btn ? btn.innerHTML : 'Save 404 Settings';
+            const originalHeader = headerBtn ? headerBtn.innerHTML : 'Save 404 Settings';
+
+            if (btn) {
+                btn.innerHTML = '<span class="dashicons dashicons-update" style="animation:spin 1.5s linear infinite;"></span> Saving...';
+                btn.disabled = true;
+            }
+            if (headerBtn) {
+                headerBtn.innerHTML = '<span class="dashicons dashicons-update" style="animation:spin 1.5s linear infinite;"></span> Saving...';
+                headerBtn.disabled = true;
+            }
 
             const formData = new FormData(form404);
             formData.append('action', 'romerema_save_404');
@@ -1075,15 +1093,41 @@ document.addEventListener('DOMContentLoaded', () => {
             .then(res => res.json())
             .then(res => {
                 if (res.success) {
-                    alert('Settings saved!');
+                    const msg = document.getElementById('rr-save-404-success-msg');
+                    if (msg) {
+                        msg.classList.remove('hidden');
+                        setTimeout(() => msg.classList.add('hidden'), 4000);
+                    }
+                    
+                    // Update metric cards
+                    const statType = document.getElementById('rr-stat-404-type');
+                    const statDest = document.getElementById('rr-stat-404-dest');
+                    if (currentTypeValue === 'home') {
+                        if (statType) statType.textContent = 'Homepage';
+                        if (statDest) statDest.textContent = window.romerema_vars.site_url || '/';
+                    } else if (currentTypeValue === 'post') {
+                        if (statType) statType.textContent = 'WordPress Page';
+                        const selectEl = document.getElementsByName('target_post_id')[0];
+                        if (statDest && selectEl) statDest.textContent = selectEl.options[selectEl.selectedIndex]?.text || 'Internal Page';
+                    } else {
+                        if (statType) statType.textContent = 'External URL';
+                        const urlVal = document.getElementsByName('url_404')[0]?.value || '';
+                        if (statDest) statDest.textContent = urlVal;
+                    }
                 } else {
-                    alert('Error saving settings.');
+                    alert('Error saving settings: ' + (res.data || 'Unknown error'));
                 }
             })
-            .catch(err => alert('Error saving settings.'))
+            .catch(err => alert('Error saving settings: ' + err.message))
             .finally(() => {
-                btn.textContent = originalText;
-                btn.disabled = false;
+                if (btn) {
+                    btn.innerHTML = originalText;
+                    btn.disabled = false;
+                }
+                if (headerBtn) {
+                    headerBtn.innerHTML = originalHeader;
+                    headerBtn.disabled = false;
+                }
             });
         });
     }
@@ -1095,6 +1139,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const enabled = toggle404.checked;
             const desc = document.getElementById('rr-404-toggle-desc');
             const row  = document.getElementById('rr-404-toggle-row');
+            const statStatus = document.getElementById('rr-stat-404-status');
 
             const fd = new FormData();
             fd.append('action', 'romerema_toggle_404');
@@ -1106,8 +1151,12 @@ document.addEventListener('DOMContentLoaded', () => {
             .then(r => {
                 if (r.success) {
                     if (desc) desc.textContent = enabled
-                        ? 'Active — 404s are being redirected'
-                        : 'Inactive — 404s load normally';
+                        ? 'Active — 404 Not Found errors are automatically captured and redirected.'
+                        : 'Inactive — 404 errors will display the standard theme 404 page.';
+                    if (statStatus) {
+                        statStatus.textContent = enabled ? 'Active (redirecting)' : 'Inactive (disabled)';
+                        statStatus.style.color = enabled ? '#15803d' : '#b45309';
+                    }
                     if (row) {
                         row.classList.toggle('rr-404-toggle-active', enabled);
                         row.classList.toggle('rr-404-toggle-inactive', !enabled);
@@ -1324,18 +1373,29 @@ document.addEventListener('DOMContentLoaded', () => {
     // EXPORT / IMPORT LOGIC
     // ==========================================
     
-    // Export
+    // ==========================================
+    // EXPORT / IMPORT LOGIC (CSV & JSON)
+    // ==========================================
+    
+    // Export Dropdown
     const btnExport = document.getElementById('rr-btn-export');
-    if(btnExport) { 
+    const exportDropdown = document.getElementById('rr-export-dropdown');
+    const btnExportCsv = document.getElementById('rr-export-csv');
+    const btnExportJson = document.getElementById('rr-export-json');
+
+    if (btnExport) {
         btnExport.addEventListener('click', (e) => {
             e.preventDefault();
-            const originalText = btnExport.innerHTML;
-            btnExport.innerHTML = '<span class="dashicons dashicons-update" style="animation:spin 2s linear infinite;"></span> Exporting...';
+            const originalBtn = btnExport.innerHTML;
+            btnExport.innerHTML = '<span class="dashicons dashicons-update" style="animation:spin 1.5s linear infinite;"></span> Exporting...';
             btnExport.style.pointerEvents = 'none';
 
             fetch(ajaxurl + '?action=romerema_export_redirects&nonce=' + romerema_vars.export_nonce)
             .then(res => res.json())
             .then(res => {
+                btnExport.innerHTML = originalBtn;
+                btnExport.style.pointerEvents = 'auto';
+
                 if(res.success) {
                     const dataStr = JSON.stringify(res.data, null, 2);
                     const blob = new Blob([dataStr], { type: "application/json" });
@@ -1358,106 +1418,166 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             })
             .catch(err => {
-                console.error(err);
-                alert('Export error');
-            })
-            .finally(() => {
-                btnExport.innerHTML = originalText;
+                btnExport.innerHTML = originalBtn;
                 btnExport.style.pointerEvents = 'auto';
+                console.error(err);
+                alert('Export failed: ' + err.message);
             });
         });
     }
 
-    // Import
+    // Live Import Preview & Commit (CSV & JSON)
     const btnImport = document.getElementById('rr-btn-import');
     const fileInput = document.getElementById('rr-import-file');
     const importModal = document.getElementById('rr-import-modal');
     const btnCloseImport = document.getElementById('rr-btn-close-import');
+    const btnCancelImport = document.getElementById('rr-btn-cancel-import');
     const btnMerge = document.getElementById('rr-btn-merge');
     const btnOverwrite = document.getElementById('rr-btn-overwrite');
     const importUpdateCheckbox = document.getElementById('rr-import-update');
     
-    let pendingImportData = null;
+    let pendingImportValidatedItems = null;
 
-    if(btnImport && fileInput) {
+    if (btnImport && fileInput) {
         btnImport.addEventListener('click', () => {
-            fileInput.value = ''; // Reset
+            fileInput.value = '';
             fileInput.click();
         });
 
         fileInput.addEventListener('change', (e) => {
             const file = e.target.files[0];
-            if(!file) return;
+            if (!file) return;
 
             const reader = new FileReader();
             reader.onload = (ev) => {
-                pendingImportData = ev.target.result;
+                const rawFileContent = ev.target.result;
+                const fileName = file.name;
 
-                // Parse import and detect conflicts against existing slugs
-                let importedRedirects = [];
-                try {
-                    importedRedirects = JSON.parse(pendingImportData);
-                    if (!Array.isArray(importedRedirects)) importedRedirects = [];
-                } catch(err) {
-                    alert('Invalid JSON file.');
-                    return;
-                }
+                // Call Preview AJAX to analyze changes before applying
+                const formData = new FormData();
+                formData.append('action', 'romerema_preview_import');
+                formData.append('nonce', romerema_vars.preview_import_nonce);
+                formData.append('data', rawFileContent);
+                formData.append('filename', fileName);
 
-                // Get existing slugs from the DOM cards
-                const existingSlugs = new Set();
-                document.querySelectorAll('.rr-card[data-slug]').forEach(card => {
-                    existingSlugs.add(card.dataset.slug.toLowerCase());
+                const originalBtnText = btnImport.innerHTML;
+                btnImport.innerHTML = '<span class="dashicons dashicons-update" style="animation:spin 2s linear infinite;"></span> Analyzing...';
+                btnImport.style.pointerEvents = 'none';
+
+                fetch(ajaxurl, { method: 'POST', body: formData })
+                .then(res => res.json())
+                .then(res => {
+                    btnImport.innerHTML = originalBtnText;
+                    btnImport.style.pointerEvents = 'auto';
+
+                    if (!res.success) {
+                        alert(res.data || 'Error previewing import file.');
+                        return;
+                    }
+
+                    const data = res.data;
+                    pendingImportValidatedItems = data.raw;
+
+                    // Update filename label
+                    const filenameEl = document.getElementById('rr-import-filename-label');
+                    if (filenameEl) filenameEl.textContent = `File: ${fileName} (${data.summary.total} rules detected)`;
+
+                    // Update summary stats
+                    const statTotal = document.getElementById('rr-import-stat-total');
+                    const statNew = document.getElementById('rr-import-stat-new');
+                    const statUpdates = document.getElementById('rr-import-stat-updates');
+                    const statIdentical = document.getElementById('rr-import-stat-identical');
+
+                    if (statTotal) statTotal.textContent = data.summary.total;
+                    if (statNew) statNew.textContent = data.summary.new;
+                    if (statUpdates) statUpdates.textContent = data.summary.update;
+                    if (statIdentical) statIdentical.textContent = data.summary.identical;
+
+                    // Render diff table
+                    const tbody = document.getElementById('rr-import-preview-tbody');
+                    if (tbody) {
+                        tbody.innerHTML = '';
+                        (data.items || []).slice(0, 100).forEach(item => {
+                            const tr = document.createElement('tr');
+                            tr.style.borderBottom = '1px solid #f1f5f9';
+
+                            let badgeHtml = '';
+                            if (item.status === 'new') {
+                                badgeHtml = '<span style="background:#dcfce7; color:#15803d; font-weight:700; padding:2px 7px; border-radius:4px; font-size:11px;">NEW</span>';
+                            } else if (item.status === 'update') {
+                                badgeHtml = '<span style="background:#dbeafe; color:#1e40af; font-weight:700; padding:2px 7px; border-radius:4px; font-size:11px;">UPDATE</span>';
+                            } else if (item.status === 'identical') {
+                                badgeHtml = '<span style="background:#f1f5f9; color:#64748b; font-weight:600; padding:2px 7px; border-radius:4px; font-size:11px;">UNCHANGED</span>';
+                            } else {
+                                badgeHtml = '<span style="background:#fee2e2; color:#b91c1c; font-weight:700; padding:2px 7px; border-radius:4px; font-size:11px;">INVALID</span>';
+                            }
+
+                            let destHtml = '';
+                            if (item.status === 'update') {
+                                destHtml = `<span style="text-decoration:line-through; color:#94a3b8; font-size:11.5px;">${escapeHtml(item.old_target || '')}</span> <span style="color:#2563eb; font-weight:600;">&rarr; ${escapeHtml(item.target || '410 Gone')}</span>`;
+                            } else {
+                                destHtml = `<span style="font-family:monospace; font-size:12px; color:#334155;">${escapeHtml(item.target || (item.code === 410 ? '410 Gone' : ''))}</span>`;
+                            }
+
+                            tr.innerHTML = `
+                                <td style="padding:8px 12px;">${badgeHtml}</td>
+                                <td style="padding:8px 12px; font-weight:600; color:#1e293b;">/${escapeHtml(item.slug || '')}</td>
+                                <td style="padding:8px 12px;">${destHtml}</td>
+                                <td style="padding:8px 12px; font-weight:600; color:#475569;">${item.code || 301}</td>
+                            `;
+                            tbody.appendChild(tr);
+                        });
+
+                        if (data.items.length > 100) {
+                            const extraTr = document.createElement('tr');
+                            extraTr.innerHTML = `<td colspan="4" style="text-align:center; padding:8px; color:#64748b; font-size:12px;">... and ${data.items.length - 100} more rows</td>`;
+                            tbody.appendChild(extraTr);
+                        }
+                    }
+
+                    if (importModal) importModal.classList.remove('hidden');
+                })
+                .catch(err => {
+                    btnImport.innerHTML = originalBtnText;
+                    btnImport.style.pointerEvents = 'auto';
+                    console.error(err);
+                    alert('Error reading import file.');
                 });
-
-                const conflicts = importedRedirects.filter(r => r.slug && existingSlugs.has(r.slug.toLowerCase()));
-                const conflictCount = conflicts.length;
-
-                // Update modal with conflict info
-                const conflictSection = document.getElementById('rr-import-conflict-section');
-                const conflictCountEl = document.getElementById('rr-import-conflict-count');
-                const noConflictSection = document.getElementById('rr-import-no-conflict-section');
-
-                if (conflictCountEl) conflictCountEl.textContent = conflictCount;
-
-                if (conflictCount > 0) {
-                    if (conflictSection) conflictSection.classList.remove('hidden');
-                    if (noConflictSection) noConflictSection.classList.add('hidden');
-                } else {
-                    if (conflictSection) conflictSection.classList.add('hidden');
-                    if (noConflictSection) noConflictSection.classList.remove('hidden');
-                }
-
-                if(importModal) importModal.classList.remove('hidden');
             };
             reader.readAsText(file);
         });
     }
 
-    if(btnCloseImport) {
+    if (btnCloseImport) {
         btnCloseImport.addEventListener('click', () => {
-            if(importModal) importModal.classList.add('hidden');
-            pendingImportData = null;
+            if (importModal) importModal.classList.add('hidden');
+            pendingImportValidatedItems = null;
+        });
+    }
+    if (btnCancelImport) {
+        btnCancelImport.addEventListener('click', () => {
+            if (importModal) importModal.classList.add('hidden');
+            pendingImportValidatedItems = null;
         });
     }
 
     function doImport(mode) {
-        if(!pendingImportData) return;
+        if (!pendingImportValidatedItems || !pendingImportValidatedItems.length) return;
         
         const btn = mode === 'merge' ? btnMerge : btnOverwrite;
         const originalText = btn.textContent;
         btn.textContent = 'Importing...';
         btn.disabled = true;
         
-        // Disable other button too
         const otherBtn = mode === 'merge' ? btnOverwrite : btnMerge;
-        if(otherBtn) otherBtn.disabled = true;
+        if (otherBtn) otherBtn.disabled = true;
 
-        const updateExisting = importUpdateCheckbox ? importUpdateCheckbox.checked : false;
+        const updateExisting = importUpdateCheckbox ? importUpdateCheckbox.checked : true;
 
         const formData = new FormData();
         formData.append('action', 'romerema_import_redirects');
         formData.append('nonce', romerema_vars.import_nonce);
-        formData.append('data', pendingImportData);
+        formData.append('data', JSON.stringify(pendingImportValidatedItems));
         formData.append('mode', mode);
         formData.append('update_existing', updateExisting);
 
@@ -1465,7 +1585,6 @@ document.addEventListener('DOMContentLoaded', () => {
         .then(res => res.json())
         .then(res => {
             if(res.success) {
-                // Show logs modal
                 const logsStr = res.data.logs.join("\n");
                 const importStatusText = document.getElementById('rr-import-status-text');
                 const importLogsContent = document.getElementById('rr-import-logs-content');
@@ -1504,7 +1623,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if(btnMerge) btnMerge.addEventListener('click', () => doImport('merge'));
     if(btnOverwrite) {
         btnOverwrite.addEventListener('click', () => {
-             if(confirm('Are you sure you want to OVERWRITE? This will delete all existing redirects!')) {
+             if(confirm('Are you sure you want to OVERWRITE? This will delete all existing redirects and replace them with the file!')) {
                  doImport('overwrite');
              }
         });
@@ -2477,18 +2596,595 @@ document.addEventListener('DOMContentLoaded', () => {
           link.click();
           document.body.removeChild(link);
       }
-
-      function escapeHtml(str) {
-          if (!str) return '';
-          return String(str)
-              .replace(/&/g, '&amp;')
-              .replace(/</g, '&lt;')
-              .replace(/>/g, '&gt;')
-              .replace(/"/g, '&quot;')
-              .replace(/'/g, '&#039;');
-      }
   })();
 
-});
+  function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+  }
+    // ==========================================
+    // 410 GONE CODE SELECTION TOGGLE
+    // ==========================================
+    const codeSelect = document.getElementById('rr-code-select');
+    const targetOptionalLabel = document.getElementById('rr-target-optional-label');
+    const targetUrlInput = document.querySelector('input[name="target_url"]');
+
+    if (codeSelect) {
+        codeSelect.addEventListener('change', () => {
+            if (codeSelect.value === '410') {
+                if (targetOptionalLabel) targetOptionalLabel.classList.remove('hidden');
+                if (targetUrlInput) targetUrlInput.placeholder = '(Optional: sends 410 Gone header to crawlers)';
+            } else {
+                if (targetOptionalLabel) targetOptionalLabel.classList.add('hidden');
+                if (targetUrlInput) targetUrlInput.placeholder = 'https://www.google.com';
+            }
+        });
+    }
+
+    // ==========================================
+    // REDIRECT TESTER & DEBUGGER
+    // ==========================================
+    function openRedirectTester() {
+        const modal = document.getElementById('rr-tester-modal');
+        if (modal) {
+            modal.classList.remove('hidden');
+            const input = document.getElementById('rr-tester-input');
+            if (input) setTimeout(() => input.focus(), 80);
+        }
+    }
+
+    function closeRedirectTester() {
+        const modal = document.getElementById('rr-tester-modal');
+        if (modal) {
+            modal.classList.add('hidden');
+        }
+    }
+
+    // Direct and Delegated Click Handlers for Opening/Closing
+    document.addEventListener('click', (e) => {
+        const openBtn = e.target.closest('#rr-btn-open-tester');
+        if (openBtn) {
+            e.preventDefault();
+            openRedirectTester();
+            return;
+        }
+
+        const closeBtn = e.target.closest('#rr-btn-close-tester');
+        if (closeBtn) {
+            e.preventDefault();
+            closeRedirectTester();
+            return;
+        }
+
+        // Click outside (backdrop) to close
+        const modal = document.getElementById('rr-tester-modal');
+        if (modal && !modal.classList.contains('hidden') && e.target === modal) {
+            closeRedirectTester();
+        }
+    });
+
+    // Close on Escape Key
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            closeRedirectTester();
+        }
+    });
+
+    // Execute URL Redirect Test
+    function runRedirectTest() {
+        const testerInput = document.getElementById('rr-tester-input');
+        const testerBtn = document.getElementById('rr-tester-btn');
+        const testerOutput = document.getElementById('rr-tester-output');
+        const testerVerdictTitle = document.getElementById('rr-tester-verdict-title');
+        const testerVerdictCode = document.getElementById('rr-tester-verdict-code');
+        const testerStepsList = document.getElementById('rr-tester-steps-list');
+
+        if (!testerInput) return;
+        const urlVal = testerInput.value.trim();
+        if (!urlVal) {
+            testerInput.focus();
+            return;
+        }
+
+        const originalBtn = testerBtn ? testerBtn.innerHTML : 'Test URL';
+        if (testerBtn) {
+            testerBtn.innerHTML = '<span class="dashicons dashicons-update" style="animation:spin 2s linear infinite;"></span> Testing...';
+            testerBtn.disabled = true;
+        }
+
+        const nonce = (window.romerema_vars && window.romerema_vars.test_nonce) ? window.romerema_vars.test_nonce : '';
+        const formData = new FormData();
+        formData.append('action', 'romerema_test_redirect');
+        formData.append('nonce', nonce);
+        formData.append('url', urlVal);
+
+        fetch(ajaxurl, { method: 'POST', body: formData })
+        .then(res => res.json())
+        .then(res => {
+            if (testerBtn) {
+                testerBtn.innerHTML = originalBtn;
+                testerBtn.disabled = false;
+            }
+
+            if (!res.success) {
+                alert(res.data || 'Failed to evaluate test URL.');
+                return;
+            }
+
+            const data = res.data;
+            if (testerOutput) testerOutput.classList.remove('hidden');
+
+            // Verdict Header
+            if (testerVerdictTitle) testerVerdictTitle.textContent = data.verdict_label || 'Evaluated';
+            if (testerVerdictCode) {
+                testerVerdictCode.textContent = 'HTTP ' + (data.final_status_code || 200);
+
+                if (data.verdict === 'redirect') {
+                    testerVerdictCode.style.background = '#dbeafe';
+                    testerVerdictCode.style.color = '#1e40af';
+                } else if (data.verdict === '410_gone') {
+                    testerVerdictCode.style.background = '#ede9fe';
+                    testerVerdictCode.style.color = '#6d28d9';
+                } else if (data.verdict === 'loop') {
+                    testerVerdictCode.style.background = '#fee2e2';
+                    testerVerdictCode.style.color = '#991b1b';
+                } else if (data.verdict === 'standard_404') {
+                    testerVerdictCode.style.background = '#fee2e2';
+                    testerVerdictCode.style.color = '#b91c1c';
+                } else {
+                    testerVerdictCode.style.background = '#dcfce7';
+                    testerVerdictCode.style.color = '#15803d';
+                }
+            }
+
+            // Render Step Timeline
+            if (testerStepsList) {
+                testerStepsList.innerHTML = '';
+                (data.steps || []).forEach(step => {
+                    const stepCard = document.createElement('div');
+                    stepCard.style.background = '#ffffff';
+                    stepCard.style.border = '1px solid #e2e8f0';
+                    stepCard.style.borderRadius = '8px';
+                    stepCard.style.padding = '12px 14px';
+
+                    let iconColor = '#3b82f6';
+                    let iconDash = 'dashicons-info';
+                    if (step.type === 'success') {
+                        iconColor = '#10b981';
+                        iconDash = 'dashicons-yes-alt';
+                    } else if (step.type === 'warning') {
+                        iconColor = '#f59e0b';
+                        iconDash = 'dashicons-warning';
+                    } else if (step.type === 'danger') {
+                        iconColor = '#ef4444';
+                        iconDash = 'dashicons-dismiss';
+                    }
+
+                    stepCard.innerHTML = `
+                        <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+                            <span class="dashicons ${iconDash}" style="color:${iconColor}; font-size:18px; width:18px; height:18px;"></span>
+                            <strong style="font-size:13.5px; color:#1e293b;">${escapeHtml(step.title || '')}</strong>
+                        </div>
+                        <p style="margin:0; font-size:12.5px; color:#475569; line-height:1.5;">${step.details || ''}</p>
+                    `;
+                    testerStepsList.appendChild(stepCard);
+                });
+            }
+        })
+        .catch(err => {
+            if (testerBtn) {
+                testerBtn.innerHTML = originalBtn;
+                testerBtn.disabled = false;
+            }
+            console.error(err);
+            alert('Network error testing URL.');
+        });
+    }
+
+    // Direct Form Listener
+    const testerFormEl = document.getElementById('rr-tester-form');
+    if (testerFormEl) {
+        testerFormEl.addEventListener('submit', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            runRedirectTest();
+        });
+    }
+
+    // Delegated Form Submit Listener (prevents accidental page reload)
+    document.addEventListener('submit', (e) => {
+        if (e.target && e.target.id === 'rr-tester-form') {
+            e.preventDefault();
+            e.stopPropagation();
+            runRedirectTest();
+        }
+    });
+
+    // ==========================================
+    // CHAIN & LOOP FLATTENING
+    // ==========================================
+    // Single Flatten
+    document.querySelectorAll('.rr-btn-flatten-single').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const sourceSlug = this.dataset.source;
+            if (!sourceSlug) return;
+
+            const originalBtn = this.innerHTML;
+            this.innerHTML = '<span class="dashicons dashicons-update" style="animation:spin 2s linear infinite;"></span> Flattening...';
+            this.disabled = true;
+
+            const formData = new FormData();
+            formData.append('action', 'romerema_flatten_chain');
+            formData.append('nonce', romerema_vars.chains_nonce);
+            formData.append('source', sourceSlug);
+
+            fetch(ajaxurl, { method: 'POST', body: formData })
+            .then(res => res.json())
+            .then(res => {
+                if (res.success) {
+                    this.innerHTML = '<span class="dashicons dashicons-yes"></span> Flattened (1 Hop)';
+                    this.style.background = '#10b981';
+                    this.style.borderColor = '#10b981';
+                    const tr = this.closest('tr');
+                    if (tr) {
+                        const hopsCell = tr.children[1];
+                        if (hopsCell) hopsCell.innerHTML = '<span style="background:#dcfce7; color:#15803d; padding:3px 8px; border-radius:999px; font-size:11.5px; font-weight:700;">1 hop</span>';
+                    }
+                } else {
+                    alert(res.data || 'Failed to flatten chain.');
+                    this.innerHTML = originalBtn;
+                    this.disabled = false;
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                this.innerHTML = originalBtn;
+                this.disabled = false;
+                alert('Network error flattening chain.');
+            });
+        });
+    });
+
+    // Bulk Flatten All
+    const btnFlattenAll = document.getElementById('rr-btn-flatten-all');
+    if (btnFlattenAll) {
+        btnFlattenAll.addEventListener('click', () => {
+            if (!confirm('Flatten all redirect chains? Each starting rule will be updated to point directly to its final destination in 1 hop.')) {
+                return;
+            }
+
+            const originalBtn = btnFlattenAll.innerHTML;
+            btnFlattenAll.innerHTML = '<span class="dashicons dashicons-update" style="animation:spin 2s linear infinite;"></span> Flattening All...';
+            btnFlattenAll.disabled = true;
+
+            const formData = new FormData();
+            formData.append('action', 'romerema_flatten_all_chains');
+            formData.append('nonce', romerema_vars.chains_nonce);
+
+            fetch(ajaxurl, { method: 'POST', body: formData })
+            .then(res => res.json())
+            .then(res => {
+                if (res.success) {
+                    alert(`Successfully flattened ${res.data.flattened_count} chains! Page will now reload.`);
+                    location.reload();
+                } else {
+                    alert(res.data || 'Failed to flatten chains.');
+                    btnFlattenAll.innerHTML = originalBtn;
+                    btnFlattenAll.disabled = false;
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                btnFlattenAll.innerHTML = originalBtn;
+                btnFlattenAll.disabled = false;
+                alert('Network error flattening chains.');
+            });
+        });
+    }
+
+    // ==========================================
+    // 404 LOGS PAGE LOGIC
+    // ==========================================
+    const table404 = document.getElementById('rr-404-table');
+    const tbody404 = document.getElementById('rr-404-tbody');
+    const search404 = document.getElementById('rr-404-search-input');
+    const sort404 = document.getElementById('rr-404-sort-select');
+    const btnLoadMore404 = document.getElementById('rr-404-load-more-btn');
+    const pageInfo404 = document.getElementById('rr-404-page-info');
+    const btnClear404 = document.getElementById('rr-btn-clear-404-logs');
+    const form404Settings = document.getElementById('rr-404-settings-form');
+
+    let current404Page = 1;
+    let total404Pages = 1;
+    let total404Items = 0;
+    let loaded404Count = 0;
+    let searchDebounceTimeout = null;
+
+    function fetch404Logs(page = 1, append = false) {
+        if (!tbody404) return;
+
+        if (!append) {
+            tbody404.innerHTML = `
+                <tr>
+                    <td colspan="5" style="text-align: center; padding: 40px; color: #94a3b8;">
+                        <span class="dashicons dashicons-update" style="animation: spin 2s linear infinite; font-size: 24px; width: 24px; height: 24px;"></span>
+                        <p style="margin: 8px 0 0;">Loading 404 logs...</p>
+                    </td>
+                </tr>
+            `;
+        } else if (btnLoadMore404) {
+            btnLoadMore404.disabled = true;
+            const updateIcon = btnLoadMore404.querySelector('.dashicons');
+            if (updateIcon) updateIcon.style.animation = 'spin 1s linear infinite';
+            const loadText = btnLoadMore404.querySelector('.rr-load-more-text');
+            if (loadText) loadText.textContent = 'Loading...';
+        }
+
+        const formData = new FormData();
+        formData.append('action', 'romerema_get_404_logs');
+        formData.append('nonce', romerema_vars.logs_404_nonce);
+        formData.append('page', page);
+        formData.append('per_page', 5);
+        formData.append('search', search404 ? search404.value.trim() : '');
+        formData.append('sort', sort404 ? sort404.value : 'last_seen|DESC');
+
+        fetch(ajaxurl, { method: 'POST', body: formData })
+        .then(res => res.json())
+        .then(res => {
+            if (btnLoadMore404) {
+                btnLoadMore404.disabled = false;
+                const updateIcon = btnLoadMore404.querySelector('.dashicons');
+                if (updateIcon) updateIcon.style.animation = '';
+                const loadText = btnLoadMore404.querySelector('.rr-load-more-text');
+                if (loadText) loadText.textContent = 'Load More';
+            }
+
+            if (!res.success) {
+                if (!append) tbody404.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:30px; color:#ef4444;">Failed to load 404 logs.</td></tr>`;
+                return;
+            }
+
+            const data = res.data;
+            current404Page = data.page || 1;
+            total404Pages = data.pages || 1;
+            total404Items = data.total || 0;
+
+            if (!append) {
+                tbody404.innerHTML = '';
+                loaded404Count = 0;
+            }
+
+            if (!data.items || !data.items.length) {
+                if (!append) {
+                    tbody404.innerHTML = `
+                        <tr>
+                            <td colspan="5" style="text-align: center; padding: 48px 20px; color: #64748b;">
+                                <span class="dashicons dashicons-yes-alt" style="font-size: 40px; width: 40px; height: 40px; color: #10b981; margin-bottom: 8px;"></span>
+                                <p style="margin: 0; font-size: 14px; font-weight: 600;">No 404 errors recorded.</p>
+                                <p style="margin: 4px 0 0; font-size: 12.5px; color: #94a3b8;">Broken requests will aggregate here automatically without database bloat.</p>
+                            </td>
+                        </tr>
+                    `;
+                    if (pageInfo404) pageInfo404.innerHTML = `Showing <strong style="color:#1e293b;">0</strong> 404 URLs`;
+                    if (btnLoadMore404) btnLoadMore404.style.display = 'none';
+                }
+                return;
+            }
+
+            data.items.forEach(row => {
+                loaded404Count++;
+                const tr = document.createElement('tr');
+                tr.style.borderBottom = '1px solid #f1f5f9';
+                tr.dataset.id = row.id;
+
+                const urlEscaped = escapeHtml(row.url);
+                const rawSlug = row.url.replace(/^\/+|\/+$/g, '');
+
+                tr.innerHTML = `
+                    <td style="padding: 14px 20px; vertical-align: middle;">
+                        <a href="${urlEscaped}" target="_blank" style="font-weight: 600; color: #1e293b; text-decoration: none; word-break: break-all;">${urlEscaped}</a>
+                    </td>
+                    <td style="padding: 14px 16px; text-align: center; vertical-align: middle;">
+                        <span style="display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 22px; padding: 0 8px; border-radius: 999px; background: #fee2e2; color: #b91c1c; font-weight: 700; font-size: 12px;">
+                            ${parseInt(row.hit_count, 10).toLocaleString()}
+                        </span>
+                    </td>
+                    <td style="padding: 14px 16px; color: #475569; font-size: 12.5px; white-space: nowrap; vertical-align: middle;">
+                        ${escapeHtml(row.last_seen || '')}
+                    </td>
+                    <td style="padding: 14px 16px; color: #64748b; font-size: 12.5px; white-space: nowrap; vertical-align: middle;">
+                        ${escapeHtml(row.first_seen || '')}
+                    </td>
+                    <td style="padding: 14px 20px; text-align: right; white-space: nowrap; vertical-align: middle;">
+                        <div style="display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px;">
+                            <a href="${adminurl_helper(rawSlug)}" class="rr-btn rr-btn-outline rr-404-add-redirect-btn" style="height: 32px; padding: 0 12px; font-size: 12px; font-weight: 600; border-radius: 8px; display: inline-flex; align-items: center; gap: 5px; text-decoration: none; white-space: nowrap;">
+                                <span class="dashicons dashicons-plus-alt2" style="font-size: 14px; width: 14px; height: 14px;"></span> <span>Add Redirect</span>
+                            </a>
+                            <button type="button" class="rr-action-btn rr-delete-404-btn" data-id="${row.id}" title="Delete Log Entry" style="width: 32px; height: 32px; border-radius: 8px; border: 1px solid #e2e8f0; background: #ffffff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+                                <span class="dashicons dashicons-trash" style="font-size: 16px; width: 16px; height: 16px;"></span>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                tbody404.appendChild(tr);
+            });
+
+            if (pageInfo404) {
+                pageInfo404.innerHTML = `Showing <strong style="color:#1e293b;">${loaded404Count}</strong> of <strong style="color:#1e293b;">${total404Items}</strong> 404 URLs`;
+            }
+
+            if (btnLoadMore404) {
+                if (loaded404Count < total404Items && current404Page < total404Pages) {
+                    btnLoadMore404.style.display = 'inline-flex';
+                } else {
+                    btnLoadMore404.style.display = 'none';
+                }
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            if (btnLoadMore404) {
+                btnLoadMore404.disabled = false;
+                const updateIcon = btnLoadMore404.querySelector('.dashicons');
+                if (updateIcon) updateIcon.style.animation = '';
+                const loadText = btnLoadMore404.querySelector('.rr-load-more-text');
+                if (loadText) loadText.textContent = 'Load More';
+            }
+            if (!append) tbody404.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:30px; color:#ef4444;">Network error loading logs.</td></tr>`;
+        });
+    }
+
+    function adminurl_helper(slug) {
+        return `${romerema_vars.admin_url}admin.php?page=romeo-redirect-manager&prefill_slug=${encodeURIComponent(slug)}`;
+    }
+
+    if (table404) {
+        fetch404Logs(1, false);
+
+        if (search404) {
+            search404.addEventListener('input', () => {
+                clearTimeout(searchDebounceTimeout);
+                searchDebounceTimeout = setTimeout(() => fetch404Logs(1, false), 350);
+            });
+        }
+
+        if (sort404) {
+            sort404.addEventListener('change', () => fetch404Logs(1, false));
+        }
+
+        if (btnLoadMore404) {
+            btnLoadMore404.addEventListener('click', () => {
+                if (loaded404Count < total404Items && current404Page < total404Pages) {
+                    fetch404Logs(current404Page + 1, true);
+                }
+            });
+        }
+
+        // Delegated delete handler on table
+        table404.addEventListener('click', (e) => {
+            const delBtn = e.target.closest('.rr-delete-404-btn');
+            if (!delBtn) return;
+            const id = delBtn.dataset.id;
+            if (!id) return;
+            
+            const tr = delBtn.closest('tr');
+            if (tr) tr.style.opacity = '0.4';
+
+            const delData = new FormData();
+            delData.append('action', 'romerema_delete_404_log');
+            delData.append('nonce', romerema_vars.logs_404_nonce);
+            delData.append('id', id);
+
+            fetch(ajaxurl, { method: 'POST', body: delData })
+            .then(r => r.json())
+            .then(res => {
+                if (res.success) {
+                    if (tr) tr.remove();
+                    loaded404Count = Math.max(0, loaded404Count - 1);
+                    total404Items = Math.max(0, total404Items - 1);
+                    if (pageInfo404) {
+                        pageInfo404.innerHTML = `Showing <strong style="color:#1e293b;">${loaded404Count}</strong> of <strong style="color:#1e293b;">${total404Items}</strong> 404 URLs`;
+                    }
+                    if (tbody404.children.length === 0) {
+                        fetch404Logs(1, false);
+                    }
+                } else {
+                    if (tr) tr.style.opacity = '1';
+                    alert('Failed to delete row.');
+                }
+            });
+        });
+
+        if (btnClear404) {
+            btnClear404.addEventListener('click', () => {
+                if (!confirm('Are you sure you want to delete all 404 error logs? This cannot be undone.')) {
+                    return;
+                }
+
+                const formData = new FormData();
+                formData.append('action', 'romerema_clear_404_logs');
+                formData.append('nonce', romerema_vars.logs_404_nonce);
+
+                fetch(ajaxurl, { method: 'POST', body: formData })
+                .then(res => res.json())
+                .then(res => {
+                    if (res.success) {
+                        fetch404Logs(1);
+                        const statUrls = document.getElementById('rr-stat-total-404-urls');
+                        if (statUrls) statUrls.textContent = '0';
+                    } else {
+                        alert('Failed to clear logs.');
+                    }
+                });
+            });
+        }
+
+        if (form404Settings) {
+            form404Settings.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const saveBtn = document.getElementById('rr-save-404-settings-btn');
+                const msgEl = document.getElementById('rr-404-settings-msg');
+                const origText = saveBtn.innerHTML;
+
+                saveBtn.innerHTML = '<span class="dashicons dashicons-update" style="animation:spin 2s linear infinite;"></span> Saving...';
+                saveBtn.disabled = true;
+
+                const loggingEnabled = document.getElementById('rr-setting-logging-enabled').checked;
+                const ignoreProbes = document.getElementById('rr-setting-ignore-probes').checked;
+                const pruneDays = document.getElementById('rr-setting-prune-days').value;
+                const customPatterns = document.getElementById('rr-setting-custom-patterns').value;
+
+                const formData = new FormData();
+                formData.append('action', 'romerema_save_404_settings');
+                formData.append('nonce', romerema_vars.logs_404_nonce);
+                formData.append('logging_enabled', loggingEnabled);
+                formData.append('ignore_probes', ignoreProbes);
+                formData.append('prune_days', pruneDays);
+                formData.append('custom_patterns', customPatterns);
+
+                fetch(ajaxurl, { method: 'POST', body: formData })
+                .then(res => res.json())
+                .then(res => {
+                    saveBtn.innerHTML = origText;
+                    saveBtn.disabled = false;
+                    if (res.success) {
+                        if (msgEl) {
+                            msgEl.textContent = 'Settings saved!';
+                            msgEl.classList.remove('hidden');
+                            setTimeout(() => msgEl.classList.add('hidden'), 3000);
+                        }
+                    } else {
+                        alert(res.data || 'Failed to save settings.');
+                    }
+                });
+            });
+        }
+    }
+
+    // Auto-open creator modal if prefill_slug query param is present
+    const urlParams = new URLSearchParams(window.location.search);
+    const prefillSlug = urlParams.get('prefill_slug');
+    if (prefillSlug) {
+        const creatorPanel = document.getElementById('rr-creator-panel');
+        const slugInput = document.querySelector('input[name="slug"]');
+        if (creatorPanel && slugInput) {
+            creatorPanel.classList.remove('hidden');
+            slugInput.value = prefillSlug;
+            slugInput.focus();
+        }
+    }
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start);
+} else {
+    start();
+}
+})();
 
 

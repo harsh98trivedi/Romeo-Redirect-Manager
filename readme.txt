@@ -3,13 +3,13 @@ Contributors: harsh98trivedi
 Tags: redirection, 301, 308, seo, sitemap-scanner
 Donate link: https://buymeacoffee.com/harshtrivedi
 Requires at least: 5.6
-Tested up to: 7.1
-Stable tag: 1.6.3
+Tested up to: 7.2
+Stable tag: 1.7.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Modern redirect manager with XML sitemap scanning, 404 capture, 301/308 redirects, and a sleek card UI. Tested with WordPress 7.1.
+Modern redirect manager with 410 Gone, 404 logs, chain audit, redirect tester, WP-CLI, and XML sitemap scanning. Tested with WordPress 7.2.
 
 == Description ==
 
@@ -17,7 +17,7 @@ Modern redirect manager with XML sitemap scanning, 404 capture, 301/308 redirect
 
 **Redirects** is a sleek, lightweight, and powerful solution for managing URL redirections, auditing XML sitemaps, and fixing 404 errors on your WordPress site. 
 Optimize your **SEO performance** and improve user experience by preventing broken links and capturing lost traffic.
-Built for **SEO experts, bloggers, and agencies**, it replaces clunky old tables with a beautiful **"App-Grade" card dashboard** that makes link management fast and enjoyable. Fully tested and ready for **WordPress 7.1**.
+Built for **SEO experts, bloggers, and agencies**, it replaces clunky old tables with a beautiful **"App-Grade" card dashboard** that makes link management fast and enjoyable. Fully tested and ready for **WordPress 7.2**.
 
 ### Stop Losing Traffic with Smart Redirects & Sitemap Audits
 Whether you are migrating your site, changing permalink structures, or fixing crawl errors from **Google Search Console**, Redirects provides the most stable and visual way to handle your traffic. 
@@ -91,6 +91,19 @@ Yes. The "Target Type" selector allows you to choose "Internal Post" or "Interna
 10. **WordPress Dashboard Widget** — High-density main WordPress dashboard widget with 3-step Quick Add, 404 status toggle, and live sitemap health indicators on WordPress 7.1.
 
 == Changelog ==
+
+= 1.7.0 - 2026-12-22 =
+* **Compatibility:** Tested and updated for WordPress 7.2 and PHP 8.2+.
+* **Feature:** HTTP `410 Gone` support for permanently removed URLs, including Dashboard Widget stats and quick-add support.
+* **Feature:** 404 Error Intelligence & Logging (`wp_romeo_404_logs`) with hit aggregation, bot-probe filtering, custom ignore patterns, and daily WP-Cron auto-pruning.
+* **Feature:** Redirect Chain & Loop Audit page with circular loop warnings and one-click single/bulk chain flattening.
+* **Feature:** Interactive Redirect Tester & Debugger modal with step-by-step evaluation trace and conflict diagnostics.
+* **Feature:** CSV Export and CSV/JSON Import with live diff preview before committing changes.
+* **Feature:** WP-CLI integration (`wp romeo list|add|delete|test|chains|export|import|log-404`).
+* **Security:** Added missing `manage_options` capability check and `wp_unslash()` to `ajax_toggle_override()`, added XSS escaping in Dashboard Widget inline JS, and replaced `parse_url()`/`extract()` in Sitemap Scanner URL resolution.
+* **Bugfix:** Fixed double hit-counting on `410 Gone` responses, fixed broken Sitemap Scanner action link on Plugins screen, fixed timezone mismatch in 404 log pruning, guarded `is_plugin_active_for_network()` for Multisite, and cleaned up `romeo_404_db_version` in `uninstall.php`.
+* **Bugfix:** Fixed literal `&rarr;` output in WP-CLI `add` success message.
+* **UI/UX:** Refined admin design with open hairline-divided metric strips, cleaner sentence/title-case labels, uniform summary chip borders, consistent slate `#64748b` color for `410 Gone`, removed emoji/arrow clutter, and removed infinite pulsing/bouncing header icon animations.
 
 = 1.6.3 - 2026-08-29 =
 * **Compatibility:** Tested, validated, and certified fully compatible with WordPress 7.1 and PHP 8.x.
@@ -181,6 +194,9 @@ Yes. The "Target Type" selector allows you to choose "Internal Post" or "Interna
 * Bulk delete redirects.
 
 == Upgrade Notice ==
+
+= 1.7.0 =
+Major feature release with WordPress 7.2 compatibility, 410 Gone support, 404 Error Logging with bot-probe protection, Chain & Loop Audit, Redirect Tester, CSV Import/Export preview, WP-CLI commands, and security/bug fixes.
 
 = 1.6.3 =
 WordPress 7.1 compatibility update with optimized asset caching and updated translations.

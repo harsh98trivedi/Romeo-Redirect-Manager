@@ -131,7 +131,7 @@ class Romerema_Sitemap_Scanner {
         $response = wp_safe_remote_get( $url, array(
             'timeout'     => 15,
             'sslverify'   => false,
-            'user-agent'  => 'RomeoRedirectManager/' . ( defined( 'ROMEREMA_VERSION' ) ? ROMEREMA_VERSION : '1.6.3' ) . '; ' . home_url(),
+            'user-agent'  => 'RomeoRedirectManager/' . ( defined( 'ROMEREMA_VERSION' ) ? ROMEREMA_VERSION : '1.7.0' ) . '; ' . home_url(),
             'headers'     => array(
                 'Accept' => 'application/xml, text/xml, */*',
             ),
@@ -261,7 +261,7 @@ class Romerema_Sitemap_Scanner {
                 'timeout'     => 10,
                 'redirection' => 0,
                 'sslverify'   => false,
-                'user-agent'  => 'RomeoRedirectManager/' . ( defined( 'ROMEREMA_VERSION' ) ? ROMEREMA_VERSION : '1.6.3' ) . '; ' . home_url(),
+                'user-agent'  => 'RomeoRedirectManager/' . ( defined( 'ROMEREMA_VERSION' ) ? ROMEREMA_VERSION : '1.7.0' ) . '; ' . home_url(),
                 'headers'     => array(
                     'Accept' => 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
                 ),
@@ -273,7 +273,7 @@ class Romerema_Sitemap_Scanner {
                     'timeout'     => 10,
                     'redirection' => 0,
                     'sslverify'   => false,
-                    'user-agent'  => 'RomeoRedirectManager/' . ( defined( 'ROMEREMA_VERSION' ) ? ROMEREMA_VERSION : '1.6.3' ) . '; ' . home_url(),
+                    'user-agent'  => 'RomeoRedirectManager/' . ( defined( 'ROMEREMA_VERSION' ) ? ROMEREMA_VERSION : '1.7.0' ) . '; ' . home_url(),
                     'headers'     => array(
                         'Range'  => 'bytes=0-1024',
                         'Accept' => 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
@@ -405,19 +405,27 @@ class Romerema_Sitemap_Scanner {
      * Resolve relative URL against base URL
      */
     private function resolve_relative_url( $rel, $base ) {
-        if ( parse_url( $rel, PHP_URL_SCHEME ) != '' ) {
+        $rel = trim( (string) $rel );
+        if ( '' === $rel ) {
+            return $base;
+        }
+        if ( '' !== (string) wp_parse_url( $rel, PHP_URL_SCHEME ) ) {
             return $rel;
         }
-        if ( $rel[0] === '#' || $rel[0] === '?' ) {
+        if ( '#' === $rel[0] || '?' === $rel[0] ) {
             return $base . $rel;
         }
-        extract( parse_url( $base ) );
-        $path = preg_replace( '#/[^/]*$#', '', isset( $path ) ? $path : '/' );
-        if ( $rel[0] === '/' ) {
+        $parts  = wp_parse_url( $base );
+        $scheme = isset( $parts['scheme'] ) ? $parts['scheme'] : 'http';
+        $host   = isset( $parts['host'] ) ? $parts['host'] : '';
+        $port   = isset( $parts['port'] ) ? ':' . $parts['port'] : '';
+        $path   = isset( $parts['path'] ) ? $parts['path'] : '/';
+        $path   = preg_replace( '#/[^/]*$#', '', $path );
+        if ( '/' === $rel[0] ) {
             $path = '';
         }
-        $abs = ( isset( $host ) ? ( ( isset( $scheme ) ? $scheme : 'http' ) . '://' . $host ) : '' ) . $path . '/' . $rel;
-        $re = array( '#(/\.?/)#', '#/(?!\.\.)[^/]+/\.\./#' );
+        $abs = ( $host ? ( $scheme . '://' . $host . $port ) : '' ) . $path . '/' . $rel;
+        $re  = array( '#(/\.?/)#', '#/(?!\.\.)[^/]+/\.\./#' );
         for ( $n = 1; $n > 0; $abs = preg_replace( $re, '/', $abs, -1, $n ) ) {}
         return $abs;
     }
@@ -785,8 +793,8 @@ class Romerema_Sitemap_Scanner {
             $message_text = sprintf(
                 /* translators: %d: number of redirecting sitemap URLs */
                 _n(
-                    '⚠️ <strong>%d sitemap URL</strong> redirects to another URL.',
-                    '⚠️ <strong>%d sitemap URLs</strong> redirect to another URL.',
+                    '<strong>%d sitemap URL</strong> redirects to another URL.',
+                    '<strong>%d sitemap URLs</strong> redirect to another URL.',
                     $redirects_count,
                     'romeo-redirect-manager'
                 ),
@@ -796,8 +804,8 @@ class Romerema_Sitemap_Scanner {
             $message_text = sprintf(
                 /* translators: %d: total issues count */
                 _n(
-                    '⚠️ <strong>%d issue</strong> detected in your XML sitemap (redirects, 404s, or chains).',
-                    '⚠️ <strong>%d issues</strong> detected in your XML sitemap (redirects, 404s, or chains).',
+                    '<strong>%d issue</strong> detected in your XML sitemap (redirects, 404s, or chains).',
+                    '<strong>%d issues</strong> detected in your XML sitemap (redirects, 404s, or chains).',
                     $issues_total,
                     'romeo-redirect-manager'
                 ),
